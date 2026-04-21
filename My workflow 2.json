@@ -1,0 +1,261 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        -224
+      ],
+      "id": "4d7ada56-abc0-4c22-bffe-987561459be5",
+      "name": "Telegram Trigger",
+      "webhookId": "0c9ee171-cdc7-48b3-9212-0290b17670fe",
+      "credentials": {
+        "telegramApi": {
+          "id": "mkjYQDTVNAWHChTr",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 1. Lấy chú thích (yêu cầu) từ Telegram, nếu không có thì để tên mặc định\nconst caption = $input.item.json.message?.caption || \"khong_co_yeu_cau\";\n\n// 2. Làm sạch chuỗi để dùng làm tên file (xóa ký tự đặc biệt)\nconst safeFileName = caption.replace(/[^a-zA-Z0-9 áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđ]/g, '_').substring(0, 50);\n\n// 3. Thêm trường dữ liệu mới vào json\n$input.item.json.prompt = caption;\n$input.item.json.driveFileName = `${safeFileName}.jpg`;\n\n// 4. Trả về toàn bộ dữ liệu của luồng (bao gồm cả text và file ảnh gốc)\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -224
+      ],
+      "id": "6de414cd-9c8d-476d-a55c-ea9ef0a48111",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.driveFileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1C-FFlqzlRVAH-t4_tYPAy-MRsyGTwmkm",
+          "mode": "list",
+          "cachedResultName": "python giua ki",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1C-FFlqzlRVAH-t4_tYPAy-MRsyGTwmkm"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        0
+      ],
+      "id": "957f248b-1f71-4264-ae46-d7670df9da99",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AiTTKUbh9EPvOFbS",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-p8WyL8xIpsjiFeAA32Ngm2k2OCZuaUsl7LxOhSdgxVcbvZBt"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "={{ $json.content.parts[0].text }}"
+            },
+            {
+              "name": "mode",
+              "value": "image-to-image"
+            },
+            {
+              "name": "strength",
+              "value": "0.3"
+            },
+            {
+              "name": "output_format",
+              "value": "jpeg"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "da374269-b4e6-4a05-896c-7682a2e88aa6",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Dịch câu sau sang tiếng Anh, chỉ trả về đúng kết quả bản dịch, không giải thích gì thêm: {{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        -224
+      ],
+      "id": "e59dd4da-d0c5-4e93-be1c-14b0b13122b5",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "dRiweLC0cWtW6cle",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        288,
+        -32
+      ],
+      "id": "e51632af-3a14-4a19-a3ba-1ee78e4aa65d",
+      "name": "Merge1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "44d5b364-2d57-4d69-981d-eb94a2f5117c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d743d7b93bccff298bc463f7395367219b9308c941a97c77c364a80bc06a653b"
+  },
+  "id": "ooiCV2OXf78NngmM",
+  "tags": []
+}
