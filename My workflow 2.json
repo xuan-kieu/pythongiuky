@@ -13,8 +13,8 @@
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
       "position": [
-        -192,
-        -224
+        -448,
+        -288
       ],
       "id": "4d7ada56-abc0-4c22-bffe-987561459be5",
       "name": "Telegram Trigger",
@@ -29,13 +29,13 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// 1. Lấy chú thích (yêu cầu) từ Telegram, nếu không có thì để tên mặc định\nconst caption = $input.item.json.message?.caption || \"khong_co_yeu_cau\";\n\n// 2. Làm sạch chuỗi để dùng làm tên file (xóa ký tự đặc biệt)\nconst safeFileName = caption.replace(/[^a-zA-Z0-9 áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđ]/g, '_').substring(0, 50);\n\n// 3. Thêm trường dữ liệu mới vào json\n$input.item.json.prompt = caption;\n$input.item.json.driveFileName = `${safeFileName}.jpg`;\n\n// 4. Trả về toàn bộ dữ liệu của luồng (bao gồm cả text và file ảnh gốc)\nreturn $input.item;"
+        "jsCode": "const caption = $input.item.json.message?.caption || \"khong_co_yeu_cau\";\n\nconst safeFileName = caption.replace(/[^a-zA-Z0-9àáâãäåæçèéêëìíîïðòóôõöøùúûüýþÿd]/g, '_').substring(0, 50);\n\n$input.item.json.prompt = caption;\n$input.item.json.driveFileName = `${safeFileName}.jpg`;\n\n// Giữ binary data trong item\nreturn $input.item;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        16,
-        -224
+        -224,
+        -288
       ],
       "id": "6de414cd-9c8d-476d-a55c-ea9ef0a48111",
       "name": "Code in JavaScript"
@@ -75,13 +75,17 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "url": "https://api.stability.ai/v2beta/stable-image/edit/search-and-replace",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
               "value": "Bearer sk-p8WyL8xIpsjiFeAA32Ngm2k2OCZuaUsl7LxOhSdgxVcbvZBt"
+            },
+            {
+              "name": "Accept",
+              "value": "image/*"
             }
           ]
         },
@@ -91,7 +95,7 @@
           "parameters": [
             {
               "name": "prompt",
-              "value": "={{ $json.content.parts[0].text }}"
+              "value": "={{ $('Merge1').item.json.content.parts[0].text }}"
             },
             {
               "name": "mode",
@@ -103,12 +107,16 @@
             },
             {
               "name": "output_format",
-              "value": "jpeg"
+              "value": "png"
             },
             {
               "parameterType": "formBinaryData",
               "name": "image",
               "inputDataFieldName": "data"
+            },
+            {
+              "name": "search_prompt",
+              "value": "={{ $('Merge1').item.json.prompt }}"
             }
           ]
         },
@@ -123,7 +131,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -128,
+        -176,
         0
       ],
       "id": "da374269-b4e6-4a05-896c-7682a2e88aa6",
@@ -150,8 +158,8 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.1,
       "position": [
-        208,
-        -224
+        0,
+        -288
       ],
       "id": "e59dd4da-d0c5-4e93-be1c-14b0b13122b5",
       "name": "Message a model",
@@ -171,8 +179,8 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        288,
-        -32
+        -368,
+        0
       ],
       "id": "e51632af-3a14-4a19-a3ba-1ee78e4aa65d",
       "name": "Merge1"
@@ -251,7 +259,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "44d5b364-2d57-4d69-981d-eb94a2f5117c",
+  "versionId": "71b7853f-1309-4394-804e-764b7a4862ee",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "d743d7b93bccff298bc463f7395367219b9308c941a97c77c364a80bc06a653b"
